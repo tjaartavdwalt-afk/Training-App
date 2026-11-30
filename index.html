@@ -184,6 +184,14 @@ h2{font-family:var(--display);font-size:20px;font-weight:600;margin:0;letter-spa
 .logrow select{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:15px}
 .logrow input{width:92px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:15px}
 .logrow button{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 6px}
+.expbtn{display:block;margin:10px 0 0 auto;background:var(--surface2);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer}
+#chartFull{position:fixed;inset:0;z-index:50;background:var(--bg);flex-direction:column;padding:max(8px,env(safe-area-inset-top,0)) max(12px,env(safe-area-inset-right,0)) max(8px,env(safe-area-inset-bottom,0)) max(12px,env(safe-area-inset-left,0))}
+#chartFull:not([hidden]){display:flex}
+.cf-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 2px}
+.cf-bar span{font-family:var(--display);font-size:20px;font-weight:700}
+#cfChart{flex:1;width:100%;min-height:0}
+.cf-hint{text-align:center;color:var(--muted);font-size:12px;padding:4px}
+.shoe.retired{opacity:.5}.shoe-div{font-family:var(--display);font-weight:700;color:var(--muted);margin:20px 2px 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
 .lastwk{fill:none;stroke:var(--viz-trend);stroke-width:1.5;stroke-dasharray:4 4}
 .ax.today{fill:var(--ink);font-weight:700}
 .effnow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -477,6 +485,12 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
   </button>
 </nav>
 
+<div id="chartFull" hidden>
+  <div class="cf-bar"><span id="cfTitle"></span><button class="iconbtn" id="cfClose" aria-label="Close full screen">✕</button></div>
+  <svg id="cfChart" role="img" aria-label="Full-screen chart"></svg>
+  <p class="cf-hint">Turn your phone sideways for a wider view</p>
+</div>
+
 <div class="sheet" id="logSheet" hidden>
   <div class="wrap">
     <header class="top">
@@ -556,7 +570,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
    Fitness & Form (PMC): Fitness (CTL) and Fatigue (ATL) lines with Form (CTL-ATL) zones behind.
    Data: Intervals.icu API v1 (Garmin → Intervals.icu). Nothing leaves the phone except the requests to intervals.icu. */
 const DEMO = null;
-const VERSION = "2.3";
+const VERSION = "2.4";
 
 const DEF_RULES = {rhrEasy:48, rhrRest:50, sleepEasy:75, sleepTarget:80, formEasy:-20, formWatch:-10, hardMin:12, hardZone:3, load3:200, hrrLow:40, steadyPct:10, effLo:80, effHi:130, effWarn:150, acwrWarn:1.3, acwrStop:1.5};
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -866,8 +880,8 @@ function timeModel(today){
   const avgFull = weeks.slice(0,11).reduce((s,w)=>s+w.hrs,0)/11;
   return {first, today, n, roll, weeks, fit, avgFull, last7:roll[n-1], thisWeek:weeks[11].hrs};
 }
-function drawTime(M){
-  const svg = $("timeChart"), Wd = chartWidth(svg), H = 210, L = 30, Rm = 8, T = 22, B = 22;
+function drawTime(M, _sv, _h){
+  const svg = _sv||$("timeChart"), Wd = chartWidth(svg), H = _h||210, L = 30, Rm = 8, T = 22, B = 22;
   const pw = Wd-L-Rm, ph = H-T-B, slot = pw/84;
   svg.setAttribute("viewBox", `0 0 ${Wd} ${H}`);
   const peak = Math.max(1, ...M.roll, ...M.weeks.map(w=>w.hrs));
@@ -929,8 +943,8 @@ function intensityModel(today){
   const avgEasyPct = done.length ? done.reduce((s,w)=>s+w.e/w.tot,0)/done.length*100 : null;
   return {first, today, n, weeks, cur:weeks[11], avgEasyPct, hasData: weeks.some(w=>w.tot>0)};
 }
-function drawIntensity(M){
-  const svg = $("intChart"), Wd = chartWidth(svg), H = 210, L = 30, Rm = 8, T = 22, B = 22;
+function drawIntensity(M, _sv, _h){
+  const svg = _sv||$("intChart"), Wd = chartWidth(svg), H = _h||210, L = 30, Rm = 8, T = 22, B = 22;
   const pw = Wd-L-Rm, ph = H-T-B, slot = pw/84;
   svg.setAttribute("viewBox", `0 0 ${Wd} ${H}`);
   const peakH = Math.max(1, ...M.weeks.map(w=>w.tot/3600));
@@ -1067,8 +1081,8 @@ function niceStep(max){
 }
 function chartWidth(svg){ return Math.max(280, Math.round(svg.getBoundingClientRect().width || svg.clientWidth || 340)); }
 
-function drawMileage(M){
-  const svg = $("mileChart"), Wd = chartWidth(svg), H = 210, L = 30, Rm = 8, T = 22, B = 22;
+function drawMileage(M, _sv, _h){
+  const svg = _sv||$("mileChart"), Wd = chartWidth(svg), H = _h||210, L = 30, Rm = 8, T = 22, B = 22;
   const pw = Wd-L-Rm, ph = H-T-B, slot = pw/84;
   svg.setAttribute("viewBox", `0 0 ${Wd} ${H}`);
   const peak = Math.max(10, ...M.roll, ...M.weeks.map(w=>w.km));
@@ -1102,8 +1116,8 @@ function drawMileage(M){
     + `7 days to ${dm(d)}: <b>${km1(M.roll[at])} km</b> · Week of ${dm(w.start)}: <b>${km1(w.km)} km</b>${w.partial ? " so far" : ""}`;
 }
 
-function drawVo2(V){
-  const svg = $("vo2Chart"), Wd = chartWidth(svg), H = 170, L = 30, Rm = 14, T = 14, B = 22;
+function drawVo2(V, _sv, _h){
+  const svg = _sv||$("vo2Chart"), Wd = chartWidth(svg), H = _h||170, L = 30, Rm = 14, T = 14, B = 22;
   const pw = Wd-L-Rm, ph = H-T-B, N = V.N, slot = pw/N;
   svg.setAttribute("viewBox", `0 0 ${Wd} ${H}`);
   const vals = V.pts.map(p=>p.v).filter(num), padv = V.pts.some(p=>p.dec && num(p.v)) ? 0.5 : 1;
@@ -1221,8 +1235,8 @@ function drawEffWeek(F){
   $("ewRead").innerHTML = `<div class="rd">${at===F.todayIdx ? "Today, "+dayLabel(d) : dayLabel(d)}</div>`
     + (dayE>0 ? `That day: <b>${Math.round(dayE)}</b> (${sessions.join(" · ")})` : "Rest day") + ` · Week so far: <b>${Math.round(F.cum[at])}</b>`;
 }
-function drawEffort(F){
-  const svg = $("effChart"), Wd = chartWidth(svg), H = 210, L = 34, Rm = 8, T = 14, B = 22;
+function drawEffort(F, _sv, _h){
+  const svg = _sv||$("effChart"), Wd = chartWidth(svg), H = _h||210, L = 34, Rm = 8, T = 14, B = 22;
   const pw = Wd-L-Rm, ph = H-T-B, slot = pw/84;
   svg.setAttribute("viewBox", `0 0 ${Wd} ${H}`);
   const peak = Math.max(50, ...F.roll, ...F.weeks.map(w=>w.e));
@@ -1300,8 +1314,8 @@ function pmcModel(today, N){
   const maxL = Math.max(10, ...have.map(p=>Math.max(p.ctl, p.atl)));
   return {start, N, pts, maxL, lastIdx, has:have.length>0, now:lastIdx>=0?pts[lastIdx]:null, first:have.length?have[0]:null};
 }
-function drawPMC(P){
-  const svg = $("pmcChart"), Wd = chartWidth(svg), H = 210, L = 30, Rm = 12, T = 14, B = 22;
+function drawPMC(P, _sv, _h){
+  const svg = _sv||$("pmcChart"), Wd = chartWidth(svg), H = _h||210, L = 30, Rm = 12, T = 14, B = 22;
   const pw = Wd-L-Rm, ph = H-T-B, N = P.N, slot = pw/N;
   svg.setAttribute("viewBox", `0 0 ${Wd} ${H}`);
   const WARN = R.acwrWarn, STOP = R.acwrStop;                                // acute:chronic workload ratio tiers
@@ -1434,6 +1448,36 @@ function applyView(){
   $("title").textContent = view==="trends" ? "Trends" : view==="shoes" ? "Shoes" : "Today";
   ["tabToday","tabTrends","tabShoes"].forEach(id=>{ const v = id==="tabTrends"?"trends":id==="tabShoes"?"shoes":"today"; if(v===view) $(id).setAttribute("aria-current","page"); else $(id).removeAttribute("aria-current"); });
 }
+const FULL = {
+  mile: {t:"Mileage · 12 weeks", d:(sv,h)=>drawMileage(TR.M, sv, h)},
+  time: {t:"Training time · 12 weeks", d:(sv,h)=>drawTime(TR.TT, sv, h)},
+  int:  {t:"Intensity split · 12 weeks", d:(sv,h)=>drawIntensity(TR.IN, sv, h)},
+  pmc:  {t:"Fitness & Form", d:(sv,h)=>drawPMC(TR.P, sv, h)},
+  vo2:  {t:"VO2max", d:(sv,h)=>drawVo2(TR.V, sv, h)},
+  eff:  {t:"Weekly effort · 12 weeks", d:(sv,h)=>drawEffort(TR.F, sv, h)},
+};
+let curFull = null;
+function drawFull(){ if(!curFull || !TR || !FULL[curFull]) return; const sv = $("cfChart"); const w = sv.getBoundingClientRect().width||340;
+  const h = Math.max(200, Math.min(sv.clientHeight||300, Math.round(w*0.62))); FULL[curFull].d(sv, h); }
+function openChartFull(key){
+  if(!TR || !FULL[key]){ return; } curFull = key;
+  $("cfTitle").textContent = FULL[key].t; $("chartFull").hidden = false; $("main").hidden = true; $("tabbar").hidden = true;
+  requestAnimationFrame(drawFull);
+  try{ const el = $("chartFull"); if(el.requestFullscreen) el.requestFullscreen().then(()=>{ try{ if(screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){}
+}
+function closeChartFull(){
+  try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+  try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+  curFull = null; $("chartFull").hidden = true; $("main").hidden = false; $("tabbar").hidden = false;
+}
+$("cfClose").onclick = closeChartFull;
+window.addEventListener("resize", ()=>{ if(curFull) drawFull(); });
+[["mileChart","mile"],["timeChart","time"],["intChart","int"],["pmcChart","pmc"],["vo2Chart","vo2"],["effChart","eff"]].forEach(([id,key])=>{
+  const sv = $(id); if(!sv) return;
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "expbtn"; btn.textContent = "⤢ Full screen";
+  btn.onclick = ()=>openChartFull(key); sv.insertAdjacentElement("afterend", btn);
+});
+
 function shoeOptions(){ return SHOES.map((s,i)=>`<option value="${i}">${escHtml(s.n)}</option>`).join(""); }
 function addLogRow(){
   const div = document.createElement("div"); div.className = "logrow";
@@ -1454,6 +1498,7 @@ function saveLog(){
   persistShoes(); renderShoes(); closeLog();
 }
 function shoeStatus(s){
+  if(s.retired) return {txt:`Retired · ${Math.round(s.km)} km`, c:"var(--muted)", bar:false};
   if(s.t==="other") return {txt:"Not tracked — test pairs only", c:"var(--muted)", bar:false};
   if(s.t==="barefoot" || !s.retire) return {txt:`${Math.round(s.km)} km · no retirement limit`, c:"var(--muted)", bar:false};
   const scale = Math.max(s.retire, s.km)*1.06, frac = s.km/scale;
@@ -1465,10 +1510,12 @@ function shoeStatus(s){
 }
 function renderShoes(){
   const order = SHOES.map((s,i)=>({s,i}));
-  const rank = x => x.s.t==="other"?3 : x.s.t==="barefoot"?2 : 1;
+  const rank = x => x.s.retired?4 : x.s.t==="other"?3 : x.s.t==="barefoot"?2 : 1;
   order.sort((a,b)=>{ if(rank(a)!==rank(b)) return rank(a)-rank(b);
     const fa=a.s.retire?a.s.km/a.s.retire:0, fb=b.s.retire?b.s.km/b.s.retire:0; return fb-fa; });
+  let retDiv = false;
   $("shoeList").innerHTML = order.map(({s,i})=>{
+    const div = (s.retired && !retDiv) ? (retDiv=true, '<div class="shoe-div">Retired</div>') : "";
     const st = shoeStatus(s);
     const gauge = st.bar ? `<div class="shoe-g"><div class="shoe-f" style="width:${Math.min(100,st.frac*100).toFixed(1)}%;background:${st.c}"></div>`
         + (st.pk!==null?`<div class="shoe-mk" style="left:${(st.pk*100).toFixed(1)}%;background:var(--watch)"></div>`:"")
@@ -1476,13 +1523,13 @@ function renderShoes(){
     const km = s.t==="other" ? "" : `<div class="shoe-km">${Math.round(s.km)} km</div>`;
     const lims = (s.t!=="barefoot" && s.t!=="other")
       ? `<label>Peak km<input id="sp${i}" type="number" inputmode="numeric" value="${s.peak}"></label><label>Retire km<input id="sr${i}" type="number" inputmode="numeric" value="${s.retire}"></label>` : "";
-    return `<div class="shoe" data-i="${i}">
+    return `${div}<div class="shoe${s.retired?" retired":""}" data-i="${i}">
       <div class="shoe-top"><div class="shoe-n">${escHtml(s.n)}</div>${km}</div>
       ${gauge}<div class="shoe-s" style="color:${st.c}">${st.txt}</div>
       <div class="shoe-ed">
         <label style="width:100%">Name<input id="sn${i}" value="${escHtml(s.n)}"></label>
         <label>km<input id="sk${i}" type="number" inputmode="decimal" value="${s.km.toFixed(1)}"></label>${lims}
-        <div class="row" style="width:100%;gap:8px;margin-top:4px"><button class="btn" data-save="${i}">Save</button><button class="btn sec2" data-del="${i}">Remove</button></div>
+        <div class="row" style="width:100%;gap:8px;margin-top:4px"><button class="btn" data-save="${i}">Save</button><button class="btn sec2" data-ret="${i}">${s.retired?"Un-retire":"Retire"}</button><button class="btn sec2" data-del="${i}">Remove</button></div>
       </div></div>`;
   }).join("");
 }
@@ -1494,6 +1541,8 @@ $("shoeList").addEventListener("click", ev=>{
     if($("sp"+i)) SHOES[i].peak = Math.max(0, parseInt(g("sp").value)||0);
     if($("sr"+i)) SHOES[i].retire = Math.max(0, parseInt(g("sr").value)||0);
     persistShoes(); renderShoes(); return; }
+  const rt = ev.target.closest("[data-ret]");
+  if(rt){ const i=+rt.dataset.ret; SHOES[i].retired = !SHOES[i].retired; persistShoes(); renderShoes(); return; }
   const dl = ev.target.closest("[data-del]");
   if(dl){ SHOES.splice(+dl.dataset.del,1); persistShoes(); renderShoes(); return; }
   const top = ev.target.closest(".shoe-top"); if(top) top.parentElement.classList.toggle("open");
