@@ -169,6 +169,21 @@ h2{font-family:var(--display);font-size:20px;font-weight:600;margin:0;letter-spa
 .lf-fill.la{background:var(--accent)}.lf-fill.ha{background:var(--easy)}.lf-fill.an{background:var(--violet)}
 .lf-range{position:absolute;top:-3px;height:22px;border:1.5px dashed var(--faint);border-radius:7px}
 .lf-key{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-top:14px}.lf-key i{width:18px;height:0;border-top:1.5px dashed var(--faint)}
+.shoe{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.shoe-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer}
+.shoe-n{font-weight:600;font-size:15px}.shoe-km{font-family:var(--display);font-size:20px;font-weight:700;white-space:nowrap}
+.shoe-g{position:relative;height:12px;background:var(--surface2);border-radius:6px;margin-top:10px}
+.shoe-f{position:absolute;left:0;top:0;height:100%;border-radius:6px}
+.shoe-mk{position:absolute;top:-3px;height:18px;width:2px;border-radius:1px}
+.shoe-s{font-size:12px;margin-top:8px;font-weight:600}
+.shoe-ed{margin-top:12px;display:none;gap:10px;flex-wrap:wrap}.shoe.open .shoe-ed{display:flex}
+.shoe-ed label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px;font-weight:600}
+.shoe-ed input{width:90px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:15px}
+.shoe-ed input#sn{width:100%}
+.logrow{display:flex;gap:8px;margin-top:10px;align-items:center}
+.logrow select{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:15px}
+.logrow input{width:92px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:15px}
+.logrow button{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 6px}
 .lastwk{fill:none;stroke:var(--viz-trend);stroke-width:1.5;stroke-dasharray:4 4}
 .ax.today{fill:var(--ink);font-weight:700}
 .effnow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -435,6 +450,15 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
     </div>
   </div>
 
+  <div id="viewShoes" hidden>
+    <section class="card">
+      <div class="cardhead"><div><h2>Shoe rotation</h2><p class="sub">Mileage and life left, per shoe</p></div>
+        <div style="display:flex;gap:8px"><button class="btn" id="logRun" style="width:auto;padding:8px 14px">Log run</button><button class="btn sec2" id="addShoe" style="width:auto;padding:8px 14px">+ Add</button></div></div>
+      <p class="hint">Tap a shoe to edit its mileage and limits. <b>Peak</b> = past its best; <b>Retire</b> = time to replace. Seeded from your Strava gear on 29 Nov — update the km whenever you like. The limits are starting guesses; set each to how that shoe really lasts.</p>
+    </section>
+    <div id="shoeList"></div>
+  </div>
+
   <footer class="foot" id="foot"></footer>
 </main>
 
@@ -447,7 +471,27 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="none" d="M3 20.5h18"/><path fill="none" d="M4 16l5-5 4 3 7-8"/></svg></span>
     <span>Trends</span>
   </button>
+  <button class="tab" id="tabShoes">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="none" d="M2 16.5h14.5l3.5 1c1 .3 2 1 2 2v1H2z"/><path fill="none" d="M2 16.5V9l4 1 3 4"/></svg></span>
+    <span>Shoes</span>
+  </button>
 </nav>
+
+<div class="sheet" id="logSheet" hidden>
+  <div class="wrap">
+    <header class="top">
+      <div><div class="date">Shoes</div><h1>Log a session</h1></div>
+      <button class="iconbtn" id="closeLog" aria-label="Close">✕</button>
+    </header>
+    <section class="card">
+      <p class="hint" style="margin-bottom:4px">Add the distance you ran in each shoe this session — e.g. warm-up and cool-down in trainers, the reps in spikes. Each row adds to that shoe's total.</p>
+      <div id="logRows"></div>
+      <button class="btn sec2" id="logAddRow" style="width:auto;padding:8px 14px;margin-top:12px">+ Another shoe</button>
+      <div class="row"><button class="btn" id="logSave">Add to totals</button></div>
+      <div class="msg" id="logMsg"></div>
+    </section>
+  </div>
+</div>
 
 <div class="sheet" id="sheet" hidden>
   <div class="wrap">
@@ -512,7 +556,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
    Fitness & Form (PMC): Fitness (CTL) and Fatigue (ATL) lines with Form (CTL-ATL) zones behind.
    Data: Intervals.icu API v1 (Garmin → Intervals.icu). Nothing leaves the phone except the requests to intervals.icu. */
 const DEMO = null;
-const VERSION = "2.1";
+const VERSION = "2.3";
 
 const DEF_RULES = {rhrEasy:48, rhrRest:50, sleepEasy:75, sleepTarget:80, formEasy:-20, formWatch:-10, hardMin:12, hardZone:3, load3:200, hrrLow:40, steadyPct:10, effLo:80, effHi:130, effWarn:150, acwrWarn:1.3, acwrStop:1.5};
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -538,6 +582,27 @@ const store = {
 };
 let R = Object.assign({}, DEF_RULES, store.get("rules", {}));
 let data = null, mode = "none", lastError = "";
+const DEFAULT_SHOES = [
+  {n:"Adidas Adizero Adios 8", km:702.8, peak:600, retire:1000, t:"trainer"},
+  {n:"Adidas Adios 9", km:148.7, peak:400, retire:600, t:"trainer"},
+  {n:"Adidas Adios Pro 3", km:570.7, peak:350, retire:550, t:"super"},
+  {n:"Adidas Boston 12", km:574.4, peak:500, retire:750, t:"trainer"},
+  {n:"Adidas Boston 13", km:177.7, peak:500, retire:750, t:"trainer"},
+  {n:"Adidas Takumi Sen 9", km:439.4, peak:250, retire:450, t:"racer"},
+  {n:"Adidas Takumi Sen 10", km:80.2, peak:250, retire:450, t:"racer"},
+  {n:"Adidas Ambition", km:17.7, peak:300, retire:500, t:"spike"},
+  {n:"Adidas Avanti (2024 Olympics Version)", km:57.2, peak:350, retire:500, t:"spike"},
+  {n:"ASICS DS Trainer 26", km:555.6, peak:450, retire:650, t:"trainer"},
+  {n:"Salomon Sense Ride 5", km:348.6, peak:550, retire:800, t:"trail"},
+  {n:"New Balance FuelCell 5280", km:286.4, peak:200, retire:350, t:"racer"},
+  {n:"Nike Dragonfly", km:99.2, peak:250, retire:350, t:"spike"},
+  {n:"Nike Vaporfly v2", km:300, peak:250, retire:450, t:"super"},
+  {n:"Barefoot", km:0, peak:0, retire:0, t:"barefoot"},
+  {n:"Other (test shoes, not logged)", km:0, peak:0, retire:0, t:"other"}
+];
+let SHOES = store.get("shoes", null); if(!Array.isArray(SHOES)) SHOES = DEFAULT_SHOES.map(s=>({...s}));
+const persistShoes = ()=> store.set("shoes", SHOES);
+const escHtml = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 let view = "today", vo2N = store.get("vo2N", 28) === 84 ? 84 : 28;
 let mSel = null, vSel = null, eSel = null, wSel = null, pSel = null, ttSel = null, iSel = null, TR = null, daySel = null;   // chart selections, last trends model, selected day in the strip
 let pmcN = store.get("pmcN", 14) === 84 ? 84 : 14;
@@ -1362,14 +1427,82 @@ function render(){
   if(data) indexData();
   renderToday(today);
   if(view==="trends") renderTrends(today);
+  if(view==="shoes") renderShoes();
 }
 function applyView(){
-  $("viewToday").hidden = view!=="today"; $("viewTrends").hidden = view!=="trends";
-  $("title").textContent = view==="trends" ? "Trends" : "Today";
-  ["tabToday","tabTrends"].forEach(id=>{ const on = (id==="tabTrends")===(view==="trends"); if(on) $(id).setAttribute("aria-current","page"); else $(id).removeAttribute("aria-current"); });
+  $("viewToday").hidden = view!=="today"; $("viewTrends").hidden = view!=="trends"; $("viewShoes").hidden = view!=="shoes";
+  $("title").textContent = view==="trends" ? "Trends" : view==="shoes" ? "Shoes" : "Today";
+  ["tabToday","tabTrends","tabShoes"].forEach(id=>{ const v = id==="tabTrends"?"trends":id==="tabShoes"?"shoes":"today"; if(v===view) $(id).setAttribute("aria-current","page"); else $(id).removeAttribute("aria-current"); });
 }
+function shoeOptions(){ return SHOES.map((s,i)=>`<option value="${i}">${escHtml(s.n)}</option>`).join(""); }
+function addLogRow(){
+  const div = document.createElement("div"); div.className = "logrow";
+  div.innerHTML = `<select class="logsel">${shoeOptions()}</select><input class="logkm" type="number" inputmode="decimal" placeholder="km"><button class="logdel" aria-label="Remove">✕</button>`;
+  div.querySelector(".logdel").onclick = ()=>{ if($("logRows").children.length>1) div.remove(); };
+  $("logRows").appendChild(div);
+}
+function openLog(){ $("logRows").innerHTML = ""; $("logMsg").textContent = ""; addLogRow(); addLogRow();
+  $("logSheet").hidden = false; $("main").hidden = true; $("tabbar").hidden = true; window.scrollTo(0,0); }
+function closeLog(){ $("logSheet").hidden = true; $("main").hidden = false; $("tabbar").hidden = false; }
+function saveLog(){
+  let added = 0, n = 0;
+  $("logRows").querySelectorAll(".logrow").forEach(r=>{
+    const i = +r.querySelector(".logsel").value, km = parseFloat(r.querySelector(".logkm").value);
+    if(Number.isFinite(km) && km>0 && SHOES[i]){ SHOES[i].km += km; added += km; n++; }
+  });
+  if(!n){ $("logMsg").textContent = "Enter at least one distance."; return; }
+  persistShoes(); renderShoes(); closeLog();
+}
+function shoeStatus(s){
+  if(s.t==="other") return {txt:"Not tracked — test pairs only", c:"var(--muted)", bar:false};
+  if(s.t==="barefoot" || !s.retire) return {txt:`${Math.round(s.km)} km · no retirement limit`, c:"var(--muted)", bar:false};
+  const scale = Math.max(s.retire, s.km)*1.06, frac = s.km/scale;
+  let c, txt;
+  if(s.km>=s.retire){ c="var(--rest)"; txt=`Retire — ${Math.round(s.km-s.retire)} km past the limit`; }
+  else if(s.peak && s.km>=s.peak){ c="var(--watch)"; txt=`Past its best — ${Math.round(s.retire-s.km)} km to retire`; }
+  else { c="var(--ok)"; const to = s.peak||s.retire; txt=`Good — ${Math.round(to-s.km)} km ${s.peak?"to its peak limit":"to retire"}`; }
+  return {txt, c, bar:true, frac, pk:s.peak?s.peak/scale:null, rt:s.retire/scale};
+}
+function renderShoes(){
+  const order = SHOES.map((s,i)=>({s,i}));
+  const rank = x => x.s.t==="other"?3 : x.s.t==="barefoot"?2 : 1;
+  order.sort((a,b)=>{ if(rank(a)!==rank(b)) return rank(a)-rank(b);
+    const fa=a.s.retire?a.s.km/a.s.retire:0, fb=b.s.retire?b.s.km/b.s.retire:0; return fb-fa; });
+  $("shoeList").innerHTML = order.map(({s,i})=>{
+    const st = shoeStatus(s);
+    const gauge = st.bar ? `<div class="shoe-g"><div class="shoe-f" style="width:${Math.min(100,st.frac*100).toFixed(1)}%;background:${st.c}"></div>`
+        + (st.pk!==null?`<div class="shoe-mk" style="left:${(st.pk*100).toFixed(1)}%;background:var(--watch)"></div>`:"")
+        + `<div class="shoe-mk" style="left:${(st.rt*100).toFixed(1)}%;background:var(--rest)"></div></div>` : "";
+    const km = s.t==="other" ? "" : `<div class="shoe-km">${Math.round(s.km)} km</div>`;
+    const lims = (s.t!=="barefoot" && s.t!=="other")
+      ? `<label>Peak km<input id="sp${i}" type="number" inputmode="numeric" value="${s.peak}"></label><label>Retire km<input id="sr${i}" type="number" inputmode="numeric" value="${s.retire}"></label>` : "";
+    return `<div class="shoe" data-i="${i}">
+      <div class="shoe-top"><div class="shoe-n">${escHtml(s.n)}</div>${km}</div>
+      ${gauge}<div class="shoe-s" style="color:${st.c}">${st.txt}</div>
+      <div class="shoe-ed">
+        <label style="width:100%">Name<input id="sn${i}" value="${escHtml(s.n)}"></label>
+        <label>km<input id="sk${i}" type="number" inputmode="decimal" value="${s.km.toFixed(1)}"></label>${lims}
+        <div class="row" style="width:100%;gap:8px;margin-top:4px"><button class="btn" data-save="${i}">Save</button><button class="btn sec2" data-del="${i}">Remove</button></div>
+      </div></div>`;
+  }).join("");
+}
+$("shoeList").addEventListener("click", ev=>{
+  const sv = ev.target.closest("[data-save]");
+  if(sv){ const i = +sv.dataset.save, g = id => $(id+i);
+    SHOES[i].n = g("sn").value.trim() || SHOES[i].n;
+    SHOES[i].km = Math.max(0, parseFloat(g("sk").value)||0);
+    if($("sp"+i)) SHOES[i].peak = Math.max(0, parseInt(g("sp").value)||0);
+    if($("sr"+i)) SHOES[i].retire = Math.max(0, parseInt(g("sr").value)||0);
+    persistShoes(); renderShoes(); return; }
+  const dl = ev.target.closest("[data-del]");
+  if(dl){ SHOES.splice(+dl.dataset.del,1); persistShoes(); renderShoes(); return; }
+  const top = ev.target.closest(".shoe-top"); if(top) top.parentElement.classList.toggle("open");
+});
+$("addShoe").onclick = ()=>{ SHOES.push({n:"New shoe", km:0, peak:400, retire:700, t:"trainer"}); persistShoes(); renderShoes(); window.scrollTo(0, document.body.scrollHeight); };
+$("logRun").onclick = openLog; $("closeLog").onclick = closeLog; $("logAddRow").onclick = addLogRow; $("logSave").onclick = saveLog;
+
 function setView(v, fromHash){
-  const next = v==="trends" ? "trends" : "today";
+  const next = v==="trends" ? "trends" : v==="shoes" ? "shoes" : "today";
   if(!fromHash){ try{ location.hash = next; }catch(e){} }
   if(next===view) return;
   view = next; mSel = null; vSel = null; eSel = null; wSel = null; pSel = null; ttSel = null; iSel = null;
@@ -1377,7 +1510,8 @@ function setView(v, fromHash){
 }
 $("tabToday").onclick = ()=>setView("today");
 $("tabTrends").onclick = ()=>setView("trends");
-window.addEventListener("hashchange", ()=>setView(location.hash==="#trends" ? "trends" : "today", true));
+$("tabShoes").onclick = ()=>setView("shoes");
+window.addEventListener("hashchange", ()=>setView(location.hash==="#trends" ? "trends" : location.hash==="#shoes" ? "shoes" : "today", true));
 $("pmc_14").onclick = ()=>{ pmcN = 14; pSel = null; store.set("pmcN", 14); render(); };
 $("pmc_84").onclick = ()=>{ pmcN = 84; pSel = null; store.set("pmcN", 84); render(); };
 $("vo2_28").onclick = ()=>{ vo2N = 28; vSel = null; store.set("vo2N", 28); render(); };
@@ -1582,7 +1716,7 @@ $("refresh").onclick = ()=>{ if(store.get("key","")) refresh(); else if(DEMO){ r
 
 /* ---------- start ---------- */
 (function start(){
-  view = location.hash==="#trends" ? "trends" : "today";
+  view = location.hash==="#trends" ? "trends" : location.hash==="#shoes" ? "shoes" : "today";
   applyView();
   const c = store.get("cache", null);
   if(store.get("key","")){ if(c){ data=c; mode="cached"; } render(); refresh(); }
